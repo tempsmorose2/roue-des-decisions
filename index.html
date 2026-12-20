@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Roue des décisions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #efeaff;
+        --bg-2: #e2d9ff;
+        --card: #ffffff;
+        --card-soft: #f6f2ff;
+        --ink: #241a4d;
+        --ink-soft: #5b5180;
+        --line: #ddd2fb;
+        --accent: #ff5d73;
+        --accent-ink: #ffffff;
+        --accent-shadow: #d63d55;
+        --gold: #ffb340;
+        --teal: #2ec4b6;
+        --violet: #6c5ce7;
+        --input-bg: #ffffff;
+        --chip-bg: #f0eaff;
+        --shadow: 0 18px 40px rgba(60, 38, 140, 0.16);
+        --wheel-glow: rgba(108, 92, 231, 0.35);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #17122b;
+          --bg-2: #1f1840;
+          --card: #241b45;
+          --card-soft: #2b2152;
+          --ink: #f4f0ff;
+          --ink-soft: #bdb2e8;
+          --line: #3d2f73;
+          --accent: #ff6b81;
+          --accent-shadow: #b92f47;
+          --input-bg: #1c1538;
+          --chip-bg: #2f2560;
+          --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+          --wheel-glow: rgba(255, 93, 115, 0.30);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(560px 380px at 12% -6%, var(--bg-2), transparent 65%),
+          radial-gradient(640px 420px at 105% 8%, var(--bg-2), transparent 60%),
+          var(--bg);
+        min-height: 100vh;
+        overflow-x: clip;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; min-height: 2.5rem; }
+      button:disabled { cursor: not-allowed; opacity: 0.55; }
+      :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 40px; }
+
+      header { text-align: center; margin-bottom: 8px; }
+      h1 {
+        font-family: "Baloo 2", "Nunito", sans-serif;
+        font-size: clamp(2.1rem, 6vw, 3.4rem);
+        line-height: 1.05;
+        margin: 0 0 8px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+      h1 .hl { color: var(--accent); }
+      .sub { margin: 0 auto; max-width: 560px; color: var(--ink-soft); font-size: 1.05rem; font-weight: 600; }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+        gap: 28px;
+        align-items: start;
+        margin-top: 26px;
+      }
+      .layout > * { min-width: 0; }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+      }
+
+      /* ---------- Wheel ---------- */
+      .wheel-area { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; }
+      .wheel-box {
+        position: relative;
+        width: min(100%, 560px);
+        aspect-ratio: 1;
+        filter: drop-shadow(0 24px 44px var(--wheel-glow));
+      }
+      #wheel { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      .pointer {
+        position: absolute;
+        top: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44px;
+        height: 52px;
+        z-index: 3;
+        transform-origin: 50% 12%;
+        filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+      }
+      .pointer.tick { animation: tick 0.12s ease-out; }
+      @keyframes tick {
+        0% { transform: translateX(-50%) rotate(0deg); }
+        40% { transform: translateX(-50%) rotate(-16deg); }
+        100% { transform: translateX(-50%) rotate(0deg); }
+      }
+      .hub {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 21%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 5px solid #ffffff;
+        background: var(--ink);
+        color: #ffffff;
+        font-family: "Baloo 2", sans-serif;
+        font-weight: 800;
+        font-size: clamp(1rem, 3.4vw, 1.45rem);
+        letter-spacing: 0.04em;
+        z-index: 2;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+        transition: transform 0.15s ease;
+        padding: 0;
+      }
+      @media (prefers-color-scheme: dark) { .hub { background: #f4f0ff; color: #241a4d; border-color: #241a4d; } }
+      .hub:not(:disabled):hover { transform: translate(-50%, -50%) scale(1.06); }
+      .hub:not(:disabled):active { transform: translate(-50%, -50%) scale(0.97); }
+
+      .spin-btn {
+        font-family: "Baloo 2", sans-serif;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border: none;
+        border-radius: 999px;
+        padding: 14px 44px;
+        box-shadow: 0 7px 0 var(--accent-shadow), 0 16px 28px rgba(0,0,0,0.22);
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+        min-height: 3.5rem;
+      }
+      .spin-btn:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 9px 0 var(--accent-shadow), 0 20px 32px rgba(0,0,0,0.22); }
+      .spin-btn:not(:disabled):active { transform: translateY(5px); box-shadow: 0 2px 0 var(--accent-shadow); }
+      .spin-hint { margin: -6px 0 0; color: var(--ink-soft); font-weight: 700; font-size: 0.92rem; text-align: center; }
+
+      .result {
+        width: min(100%, 560px);
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 20px;
+        padding: 18px 22px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .result .verdict-label {
+        font-size: 0.85rem; font-weight: 800; letter-spacing: 0.12em;
+        text-transform: uppercase; color: var(--ink-soft); margin: 0 0 4px;
+      }
+      .result .verdict {
+        font-family: "Baloo 2", sans-serif;
+        font-size: clamp(1.7rem, 5vw, 2.4rem);
+        font-weight: 800; line-height: 1.1; margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .result .phrase { margin: 6px 0 0; color: var(--ink-soft); font-weight: 600; }
+      .result.pop { animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+      @keyframes pop { 0% { transform: scale(0.92); } 100% { transform: scale(1); } }
+      .result-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+      .result-actions:empty { display: none; }
+
+      .btn {
+        border: 2px solid var(--line);
+        background: var(--card-soft);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 18px;
+        font-weight: 800;
+        font-size: 0.95rem;
+        transition: transform 0.1s ease, background 0.15s ease;
+      }
+      .btn:not(:disabled):hover { transform: translateY(-1px); }
+      .btn.primary { background: var(--violet); border-color: var(--violet); color: #fff; }
+
+      /* ---------- Panel ---------- */
+      .panel {
+        background: var(--card);
+        border: 2px solid var(--line);
+        border-radius: 24px;
+        padding: 22px;
+        box-shadow: var(--shadow);
+      }
+      .panel h2 {
+        font-family: "Baloo 2", sans-serif;
+        font-size: 1.25rem; font-weight: 800; margin: 0 0 12px;
+      }
+      .panel section + section { margin-top: 26px; }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+      .preset {
+        border: 2px solid var(--line);
+        background: var(--chip-bg);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 16px;
+        font-weight: 800;
+        font-size: 0.95rem;
+        transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+      }
+      .preset:not(:disabled):hover { transform: translateY(-1px); }
+      .preset[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      @media (prefers-color-scheme: dark) {
+        .preset[aria-pressed="true"] { background: #f4f0ff; color: #241a4d; border-color: #f4f0ff; }
+      }
+
+      .options-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .options-head h2 { margin-bottom: 0; }
+      .count { color: var(--ink-soft); font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+      .option-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .option-row { display: flex; align-items: center; gap: 10px; }
+      .dot { width: 16px; height: 16px; border-radius: 50%; flex: none; border: 2px solid rgba(255,255,255,0.7); box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+      .option-row input {
+        flex: 1; min-width: 0;
+        border: 2px solid var(--line);
+        background: var(--input-bg);
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 9px 14px;
+        font-weight: 700;
+        min-height: 2.75rem;
+      }
+      .option-row input:focus { border-color: var(--violet); outline: none; }
+      .del {
+        flex: none; width: 44px; height: 44px;
+        border: 2px solid var(--line);
+        background: var(--card-soft);
+        color: var(--ink-soft);
+        border-radius: 12px;
+        font-size: 1.15rem; font-weight: 800; line-height: 1;
+        display: grid; place-items: center;
+      }
+      .del:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
+
+      .add-form { display: flex; gap: 8px; margin-top: 14px; }
+      .add-form input {
+        flex: 1; min-width: 0;
+        border: 2px dashed var(--line);
+        background: var(--input-bg);
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 9px 14px;
+        font-weight: 700;
+        min-height: 2.75rem;
+      }
+      .add-form input:focus { border-color: var(--violet); border-style: solid; outline: none; }
+      .add-form button {
+        flex: none;
+        background: var(--teal); color: #07332e;
+        border: none; border-radius: 12px;
+        padding: 0 20px; font-weight: 800;
+        min-height: 2.75rem;
+      }
+      .tip { margin: 12px 0 0; color: var(--ink-soft); font-size: 0.92rem; font-weight: 600; }
+
+      .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+      .toggle {
+        display: inline-flex; align-items: center; gap: 9px;
+        border: 2px solid var(--line);
+        background: var(--card-soft);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 7px 16px 7px 8px;
+        font-weight: 800; font-size: 0.92rem;
+        min-height: 2.75rem;
+      }
+      .toggle .pill {
+        width: 40px; height: 22px; border-radius: 999px; flex: none;
+        background: var(--line); position: relative; transition: background 0.15s ease;
+      }
+      .toggle .pill::after {
+        content: ""; position: absolute; top: 3px; left: 3px;
+        width: 16px; height: 16px; border-radius: 50%;
+        background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        transition: transform 0.15s ease;
+      }
+      .toggle[aria-pressed="true"] .pill { background: var(--accent); }
+      .toggle[aria-pressed="true"] .pill::after { transform: translateX(18px); }
+      .mode-note { margin: 10px 0 0; color: var(--ink-soft); font-size: 0.92rem; font-weight: 600; }
+
+      .history { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+      .history li {
+        background: var(--chip-bg);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-weight: 800; font-size: 0.92rem;
+        display: inline-flex; align-items: center; gap: 8px;
+      }
+      .history .dot { width: 11px; height: 11px; }
+      .history-empty { color: var(--ink-soft); font-weight: 600; margin: 0; }
+
+      footer { text-align: center; margin-top: 36px; color: var(--ink-soft); font-weight: 600; font-size: 0.92rem; }
+
+      #confetti { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
+
+      @media (max-width: 880px) {
+        .layout { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+        .wrap { padding: 20px 14px 32px; }
+        .panel { padding: 18px; }
+        .spin-btn { width: min(100%, 420px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .result.pop, .pointer.tick { animation: none; }
+        * { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <header>
+        <h1>On choisit <span class="hl">quoi</span> ?</h1>
+        <p class="sub">La roue décide, vous n'avez plus qu'à obéir. Ou à relancer en faisant semblant que ça ne comptait pas.</p>
+      </header>
+
+      <main class="layout">
+        <section class="wheel-area" aria-label="La roue">
+          <div class="wheel-box">
+            <svg class="pointer" id="pointer" viewBox="0 0 44 52" aria-hidden="true">
+              <path d="M22 50 L4 12 Q4 2 14 2 L30 2 Q40 2 40 12 Z" fill="#241a4d" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="22" cy="14" r="5.5" fill="#ffb340"/>
+            </svg>
+            <canvas id="wheel" role="img" aria-label="Roue colorée avec les options"></canvas>
+            <button class="hub" id="hubBtn" type="button" aria-label="Tourner la roue">GO&nbsp;!</button>
+          </div>
+
+          <button class="spin-btn" id="spinBtn" type="button">TOURNER LA ROUE</button>
+          <p class="spin-hint" id="spinHint">Un clic, et le débat est clos.</p>
+
+          <div class="result" id="result" aria-live="polite">
+            <p class="verdict-label" id="verdictLabel">En attente de verdict</p>
+            <p class="verdict" id="verdict">La roue vous écoute…</p>
+            <p class="phrase" id="phrase">Choisissez un thème ou écrivez vos options, puis tournez.</p>
+            <div class="result-actions" id="resultActions"></div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <section aria-labelledby="presetsTitle">
+            <h2 id="presetsTitle">Le dilemme du jour</h2>
+            <div class="presets" id="presets"></div>
+          </section>
+
+          <section aria-labelledby="optionsTitle">
+            <div class="options-head">
+              <h2 id="optionsTitle">Les options</h2>
+              <span class="count" id="count"></span>
+            </div>
+            <ul class="option-list" id="optionList"></ul>
+            <form class="add-form" id="addForm">
+              <label class="sr-only" for="newOption">Nouvelle option</label>
+              <input id="newOption" type="text" maxlength="28" placeholder="Ajouter une option…" autocomplete="off" />
+              <button type="submit" id="addBtn">Ajouter</button>
+            </form>
+            <p class="tip">Astuce de tricheur : ajoutez deux fois votre préféré pour doubler ses chances. On ne dira rien.</p>
+          </section>
+
+          <section aria-labelledby="modesTitle">
+            <h2 id="modesTitle">Les réglages du destin</h2>
+            <div class="tools">
+              <button class="toggle" id="elimToggle" type="button" aria-pressed="false">
+                <span class="pill" aria-hidden="true"></span> Mode élimination
+              </button>
+              <button class="toggle" id="soundToggle" type="button" aria-pressed="true">
+                <span class="pill" aria-hidden="true"></span> Sons
+              </button>
+              <button class="btn" id="shuffleBtn" type="button">Mélanger</button>
+              <button class="btn" id="resetBtn" type="button">Réinitialiser</button>
+              <button class="btn" id="clearBtn" type="button">Partir de zéro</button>
+            </div>
+            <p class="mode-note" id="modeNote">Mode élimination : à chaque tour, l'option tirée sort de la roue. La dernière restante l'emporte. Suspense garanti, amitiés mises à l'épreuve.</p>
+          </section>
+
+          <section aria-labelledby="historyTitle">
+            <h2 id="historyTitle">Derniers verdicts</h2>
+            <p class="history-empty" id="historyEmpty">Rien pour l'instant. La roue n'a encore brisé aucun rêve.</p>
+            <ul class="history" id="history"></ul>
+          </section>
+        </aside>
+      </main>
+
+      <footer>La roue n'est pas responsable des disputes, des sushis tièdes ni des films d'horreur lancés à 2 h du matin.</footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var COLORS = ["#ff5d73", "#ffb340", "#2ec4b6", "#6c5ce7", "#ff8fab", "#3a86ff", "#7bc950", "#ff7b54", "#00b4d8", "#b565d8"];
+        var DARK_TEXT = { "#ffb340": true, "#2ec4b6": true, "#ff8fab": true, "#7bc950": true, "#00b4d8": true };
+
+        var PRESETS = [
+          { id: "manger", label: "On mange quoi ?", options: ["Pizza", "Sushi", "Burger", "Tacos", "Pâtes", "Kebab", "Indien", "Salade"] },
+          { id: "regarder", label: "On regarde quoi ?", options: ["Comédie", "Thriller", "Horreur", "Romance", "Animation", "Action", "Documentaire", "Série"] },
+          { id: "sortir", label: "Ce soir, on fait quoi ?", options: ["Cinéma", "Bar", "Balade", "Jeux de société", "Soirée canapé", "Bowling", "Concert", "On reste au lit"] },
+          { id: "corvee", label: "Qui s'y colle ?", options: ["Toi", "Moi", "Toi encore", "Le chat", "Le voisin", "Personne"] },
+          { id: "oui-non", label: "Oui ou non ?", options: ["Oui", "Non", "Oui", "Non", "Peut-être", "Demande au chat"] }
+        ];
+
+        var PHRASES = [
+          "C'est la roue qui l'a dit. Aucun recours possible.",
+          "Le destin a parlé, et il avait l'air très sûr de lui.",
+          "Personne n'a le droit de râler, c'est la règle.",
+          "Si ça ne vous plaît pas, c'est que vous aviez déjà choisi.",
+          "Voilà. Le débat qui durait depuis 20 minutes est terminé.",
+          "La roue ne se trompe jamais. Enfin, presque jamais."
+        ];
+        var ELIM_PHRASES = [
+          "Éliminé sans pitié. La roue est froide, mais juste.",
+          "Il sort de la roue sous les applaudissements polis.",
+          "Un de moins. La tension monte d'un cran.",
+          "Écarté du destin. Il reviendra peut-être un autre jour."
+        ];
+
+        var state = {
+          options: PRESETS[0].options.slice(),
+          presetId: PRESETS[0].id,
+          rotation: -Math.PI / 2,
+          spinning: false,
+          elimination: false,
+          sound: true,
+          lastWinner: null,
+          history: []
+        };
+
+        var wheel = document.getElementById("wheel");
+        var ctx = wheel.getContext("2d");
+        var pointer = document.getElementById("pointer");
+        var spinBtn = document.getElementById("spinBtn");
+        var hubBtn = document.getElementById("hubBtn");
+        var spinHint = document.getElementById("spinHint");
+        var presetsEl = document.getElementById("presets");
+        var optionList = document.getElementById("optionList");
+        var countEl = document.getElementById("count");
+        var addForm = document.getElementById("addForm");
+        var newOption = document.getElementById("newOption");
+        var resultEl = document.getElementById("result");
+        var verdictLabel = document.getElementById("verdictLabel");
+        var verdict = document.getElementById("verdict");
+        var phrase = document.getElementById("phrase");
+        var resultActions = document.getElementById("resultActions");
+        var historyEl = document.getElementById("history");
+        var historyEmpty = document.getElementById("historyEmpty");
+        var elimToggle = document.getElementById("elimToggle");
+        var soundToggle = document.getElementById("soundToggle");
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* ---------- Audio ---------- */
+        var audioCtx = null;
+        function ensureAudio() {
+          if (!state.sound) return null;
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        }
+        function tickSound() {
+          var ac = ensureAudio();
+          if (!ac) return;
+          var osc = ac.createOscillator();
+          var gain = ac.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(1150, ac.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(700, ac.currentTime + 0.03);
+          gain.gain.setValueAtTime(0.05, ac.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.04);
+          osc.connect(gain).connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + 0.05);
+        }
+        function winSound() {
+          var ac = ensureAudio();
+          if (!ac) return;
+          [523.25, 659.25, 783.99, 1046.5].forEach(function (freq, i) {
+            var osc = ac.createOscillator();
+            var gain = ac.createGain();
+            var t = ac.currentTime + i * 0.11;
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+            osc.connect(gain).connect(ac.destination);
+            osc.start(t);
+            osc.stop(t + 0.35);
+          });
+        }
+
+        /* ---------- Wheel drawing ---------- */
+        function colorFor(i) { return COLORS[i % COLORS.length]; }
+
+        function draw() {
+          var size = wheel.clientWidth;
+          if (!size) return;
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          if (wheel.width !== Math.round(size * dpr)) {
+            wheel.width = Math.round(size * dpr);
+            wheel.height = Math.round(size * dpr);
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, size, size);
+          var cx = size / 2, cy = size / 2;
+          var rimR = size / 2 - 2;
+          var segR = rimR - 22;
+
+          // Outer rim
+          ctx.beginPath();
+          ctx.arc(cx, cy, rimR, 0, Math.PI * 2);
+          ctx.fillStyle = "#241a4d";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.stroke();
+
+          // Carnival bulbs
+          var bulbs = 24;
+          for (var b = 0; b < bulbs; b++) {
+            var ba = (b / bulbs) * Math.PI * 2;
+            var bx = cx + Math.cos(ba) * (rimR - 11);
+            var by = cy + Math.sin(ba) * (rimR - 11);
+            ctx.beginPath();
+            ctx.arc(bx, by, 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = b % 2 === 0 ? "#ffd93d" : "#ff8fab";
+            ctx.fill();
+          }
+
+          var n = state.options.length;
+          if (n === 0) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, segR, 0, Math.PI * 2);
+            ctx.fillStyle = "#3d2f73";
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 " + Math.round(size * 0.045) + "px 'Baloo 2', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("Ajoutez des options", cx, cy - segR * 0.42);
+            ctx.font = "700 " + Math.round(size * 0.034) + "px 'Nunito', sans-serif";
+            ctx.fillStyle = "#cfc4ff";
+            ctx.fillText("pour réveiller la roue", cx, cy - segR * 0.42 + size * 0.055);
+            return;
+          }
+
+          var seg = (Math.PI * 2) / n;
+          var scale = size / 540;
+          var fontSize = (n <= 6 ? 21 : n <= 8 ? 19 : n <= 12 ? 16 : 14) * Math.max(scale, 0.72);
+
+          for (var i = 0; i < n; i++) {
+            var start = state.rotation + i * seg;
+            var end = start + seg;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, segR, start, end);
+            ctx.closePath();
+            ctx.fillStyle = colorFor(i);
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+
+            // Label
+            var mid = start + seg / 2;
+            var label = state.options[i] || "…";
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(mid);
+            ctx.font = "800 " + fontSize + "px 'Baloo 2', 'Nunito', sans-serif";
+            var maxW = segR * 0.62;
+            while (ctx.measureText(label).width > maxW && label.length > 2) {
+              label = label.slice(0, -2).trim() + "…";
+              if (label.length <= 3) break;
+            }
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = DARK_TEXT[colorFor(i)] ? "#241a4d" : "#ffffff";
+            ctx.fillText(label, segR - 16, 1);
+            ctx.restore();
+          }
+
+          // Inner ring around hub
+          ctx.beginPath();
+          ctx.arc(cx, cy, segR * 0.13, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.9)";
+          ctx.fill();
+        }
+
+        function winnerIndex() {
+          var n = state.options.length;
+          if (!n) return -1;
+          var seg = (Math.PI * 2) / n;
+          var pointerAngle = -Math.PI / 2;
+          var rel = (pointerAngle - state.rotation) % (Math.PI * 2);
+          if (rel < 0) rel += Math.PI * 2;
+          return Math.floor(rel / seg) % n;
+        }
+
+        /* ---------- Confetti ---------- */
+        var confettiCanvas = document.getElementById("confetti");
+        var cctx = confettiCanvas.getContext("2d");
+        var particles = [];
+        var confettiRunning = false;
+        function burst(big) {
+          if (reducedMotion) return;
+          confettiCanvas.width = window.innerWidth;
+          confettiCanvas.height = window.innerHeight;
+          var rect = wheel.getBoundingClientRect();
+          var ox = rect.left + rect.width / 2;
+          var oy = rect.top + rect.height / 2;
+          var count = big ? 220 : 130;
+          for (var i = 0; i < count; i++) {
+            var angle = Math.random() * Math.PI * 2;
+            var speed = 3 + Math.random() * (big ? 11 : 8);
+            particles.push({
+              x: ox, y: oy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 4,
+              w: 6 + Math.random() * 7,
+              h: 4 + Math.random() * 6,
+              rot: Math.random() * Math.PI,
+              vr: (Math.random() - 0.5) * 0.3,
+              color: COLORS[Math.floor(Math.random() * COLORS.length)],
+              life: 1
+            });
+          }
+          if (!confettiRunning) {
+            confettiRunning = true;
+            requestAnimationFrame(confettiStep);
+          }
+        }
+        function confettiStep() {
+          cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          particles = particles.filter(function (p) { return p.life > 0 && p.y < confettiCanvas.height + 30; });
+          particles.forEach(function (p) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.22;
+            p.vx *= 0.99;
+            p.rot += p.vr;
+            p.life -= 0.008;
+            cctx.save();
+            cctx.translate(p.x, p.y);
+            cctx.rotate(p.rot);
+            cctx.globalAlpha = Math.max(p.life, 0);
+            cctx.fillStyle = p.color;
+            cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            cctx.restore();
+          });
+          if (particles.length) {
+            requestAnimationFrame(confettiStep);
+          } else {
+            confettiRunning = false;
+            cctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          }
+        }
+
+        /* ---------- UI rendering ---------- */
+        function renderPresets() {
+          presetsEl.innerHTML = "";
+          PRESETS.forEach(function (preset) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "preset";
+            btn.textContent = preset.label;
+            btn.setAttribute("aria-pressed", state.presetId === preset.id ? "true" : "false");
+            btn.disabled = state.spinning;
+            btn.addEventListener("click", function () {
+              state.options = preset.options.slice();
+              state.presetId = preset.id;
+              state.lastWinner = null;
+              resetResult();
+              renderAll();
+            });
+            presetsEl.appendChild(btn);
+          });
+        }
+
+        function renderOptions() {
+          optionList.innerHTML = "";
+          state.options.forEach(function (opt, i) {
+            var li = document.createElement("li");
+            li.className = "option-row";
+            var dot = document.createElement("span");
+            dot.className = "dot";
+            dot.style.background = colorFor(i);
+            dot.setAttribute("aria-hidden", "true");
+            var input = document.createElement("input");
+            input.type = "text";
+            input.value = opt;
+            input.maxLength = 28;
+            input.disabled = state.spinning;
+            input.setAttribute("aria-label", "Option " + (i + 1));
+            input.addEventListener("input", function () {
+              state.options[i] = input.value;
+              state.presetId = null;
+              renderPresets();
+              draw();
+              updateSpinState();
+            });
+            input.addEventListener("blur", function () {
+              if (!input.value.trim()) {
+                state.options[i] = "Option " + (i + 1);
+                renderOptions();
+                draw();
+              }
+            });
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "del";
+            del.textContent = "×";
+            del.disabled = state.spinning;
+            del.setAttribute("aria-label", "Retirer " + (opt || "cette option"));
+            del.addEventListener("click", function () {
+              state.options.splice(i, 1);
+              state.presetId = null;
+              renderAll();
+            });
+            li.appendChild(dot);
+            li.appendChild(input);
+            li.appendChild(del);
+            optionList.appendChild(li);
+          });
+          var n = state.options.length;
+          countEl.textContent = n === 0 ? "aucune option" : n === 1 ? "1 option" : n + " options";
+        }
+
+        function renderHistory() {
+          historyEl.innerHTML = "";
+          historyEmpty.style.display = state.history.length ? "none" : "";
+          state.history.forEach(function (entry) {
+            var li = document.createElement("li");
+            var dot = document.createElement("span");
+            dot.className = "dot";
+            dot.style.background = entry.color;
+            dot.setAttribute("aria-hidden", "true");
+            li.appendChild(dot);
+            li.appendChild(document.createTextNode(entry.label));
+            historyEl.appendChild(li);
+          });
+        }
+
+        function updateSpinState() {
+          var n = state.options.length;
+          var canSpin = !state.spinning && n >= 2;
+          spinBtn.disabled = !canSpin;
+          hubBtn.disabled = !canSpin;
+          if (state.spinning) {
+            spinHint.textContent = "La roue réfléchit très fort…";
+          } else if (n === 0) {
+            spinHint.textContent = "Ajoutez au moins deux options pour lancer le destin.";
+          } else if (n === 1) {
+            spinHint.textContent = state.elimination
+              ? "Il n'en reste qu'une : c'est la championne. Réinitialisez pour rejouer."
+              : "Une seule option ? Ce n'est plus un choix, c'est un ordre. Ajoutez-en une autre.";
+          } else if (state.elimination) {
+            spinHint.textContent = "Mode élimination : encore " + n + " options en lice.";
+          } else {
+            spinHint.textContent = "Un clic, et le débat est clos.";
+          }
+        }
+
+        function renderAll() {
+          renderPresets();
+          renderOptions();
+          renderHistory();
+          draw();
+          updateSpinState();
+        }
+
+        function resetResult() {
+          verdictLabel.textContent = "En attente de verdict";
+          verdict.textContent = "La roue vous écoute…";
+          phrase.textContent = "Choisissez un thème ou écrivez vos options, puis tournez.";
+          resultActions.innerHTML = "";
+        }
+
+        function showResult(label, title, text, actions) {
+          verdictLabel.textContent = label;
+          verdict.textContent = title;
+          phrase.textContent = text;
+          resultActions.innerHTML = "";
+          (actions || []).forEach(function (action) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn" + (action.primary ? " primary" : "");
+            btn.textContent = action.label;
+            btn.addEventListener("click", action.onClick);
+            resultActions.appendChild(btn);
+          });
+          resultEl.classList.remove("pop");
+          void resultEl.offsetWidth;
+          resultEl.classList.add("pop");
+        }
+
+        function copyResult(text, btn) {
+          function done() {
+            var old = btn.textContent;
+            btn.textContent = "Copié !";
+            setTimeout(function () { btn.textContent = old; }, 1600);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+          } else {
+            fallback();
+          }
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) { /* rien */ }
+            document.body.removeChild(ta);
+          }
+        }
+
+        /* ---------- Spinning ---------- */
+        function spin() {
+          var n = state.options.length;
+          if (state.spinning || n < 2) return;
+          ensureAudio();
+          state.spinning = true;
+          renderPresets();
+          renderOptions();
+          updateSpinState();
+          verdictLabel.textContent = "La roue tourne…";
+          verdict.textContent = "Suspense…";
+          phrase.textContent = "Ne touchez à rien, le destin est en train de calculer.";
+          resultActions.innerHTML = "";
+
+          var seg = (Math.PI * 2) / n;
+          var targetIndex = Math.floor(Math.random() * n);
+          // Land the pointer inside the target segment, away from the edges.
+          var relDesired = targetIndex * seg + seg * (0.18 + Math.random() * 0.64);
+          var pointerAngle = -Math.PI / 2;
+          var finalMod = pointerAngle - relDesired;
+          var currentMod = state.rotation % (Math.PI * 2);
+          var delta = (finalMod - currentMod) % (Math.PI * 2);
+          if (delta < 0) delta += Math.PI * 2;
+          var turns = reducedMotion ? 1 : 5 + Math.floor(Math.random() * 3);
+          var startRotation = state.rotation;
+          var totalDelta = turns * Math.PI * 2 + delta;
+          var duration = reducedMotion ? 900 : 5200 + Math.random() * 1400;
+          var startTime = null;
+          var lastIndex = winnerIndex();
+
+          function frame(now) {
+            if (!startTime) startTime = now;
+            var t = Math.min((now - startTime) / duration, 1);
+            var eased = 1 - Math.pow(1 - t, 4);
+            state.rotation = startRotation + totalDelta * eased;
+            draw();
+            var idx = winnerIndex();
+            if (idx !== lastIndex) {
+              lastIndex = idx;
+              tickSound();
+              pointer.classList.remove("tick");
+              void pointer.offsetWidth;
+              pointer.classList.add("tick");
+            }
+            if (t < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              state.rotation = startRotation + totalDelta;
+              draw();
+              finishSpin(targetIndex);
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+
+        function finishSpin(index) {
+          state.spinning = false;
+          var winner = state.options[index];
+          var color = colorFor(index);
+          state.lastWinner = winner;
+          winSound();
+
+          if (state.elimination) {
+            state.options.splice(index, 1);
+            state.presetId = null;
+            if (state.options.length === 1) {
+              var champion = state.options[0];
+              state.history.unshift({ label: champion, color: colorFor(0) });
+              state.history = state.history.slice(0, 8);
+              burst(true);
+              showResult(
+                "Dernière debout, donc gagnante",
+                champion,
+                "« " + winner + " » vient d'être éliminé. Il ne reste que « " + champion + " » : le destin a tranché, et il a pris son temps.",
+                [
+                  { label: "Copier le verdict", primary: true, onClick: function (e) { copyResult("La roue a décidé : " + champion + ". Aucun recours possible.", e.currentTarget); } },
+                  { label: "Rejouer", onClick: function () { resetWheel(); } }
+                ]
+              );
+            } else {
+              burst(false);
+              showResult(
+                "Éliminé !",
+                winner,
+                ELIM_PHRASES[Math.floor(Math.random() * ELIM_PHRASES.length)] + " Encore " + state.options.length + " options en lice.",
+                [
+                  { label: "Tour suivant", primary: true, onClick: spin }
+                ]
+              );
+            }
+          } else {
+            state.history.unshift({ label: winner, color: color });
+            state.history = state.history.slice(0, 8);
+            burst(false);
+            showResult(
+              "C'est décidé",
+              winner,
+              PHRASES[Math.floor(Math.random() * PHRASES.length)],
+              [
+                { label: "Relancer (ça comptait pas)", primary: true, onClick: spin },
+                { label: "Copier le verdict", onClick: function (e) { copyResult("La roue a décidé : " + winner + ". Aucun recours possible.", e.currentTarget); } },
+                { label: "Retirer cette option", onClick: function () {
+                    var at = state.options.indexOf(winner);
+                    if (at !== -1) state.options.splice(at, 1);
+                    state.presetId = null;
+                    resetResult();
+                    renderAll();
+                  } }
+              ]
+            );
+          }
+          renderAll();
+        }
+
+        function resetWheel() {
+          var preset = PRESETS.filter(function (p) { return p.id === state.presetId; })[0] || PRESETS[0];
+          state.options = preset.options.slice();
+          state.presetId = preset.id;
+          state.lastWinner = null;
+          resetResult();
+          renderAll();
+        }
+
+        /* ---------- Events ---------- */
+        spinBtn.addEventListener("click", spin);
+        hubBtn.addEventListener("click", spin);
+        document.addEventListener("keydown", function (e) {
+          if (e.code === "Space" && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)) {
+            e.preventDefault();
+            spin();
+          }
+        });
+
+        addForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var value = newOption.value.trim();
+          if (!value || state.spinning) return;
+          if (state.options.length >= 16) {
+            phrase.textContent = "16 options, c'est déjà un sacré dilemme. La roue refuse d'en porter plus.";
+            return;
+          }
+          state.options.push(value);
+          state.presetId = null;
+          newOption.value = "";
+          renderAll();
+          newOption.focus();
+        });
+
+        elimToggle.addEventListener("click", function () {
+          state.elimination = !state.elimination;
+          elimToggle.setAttribute("aria-pressed", state.elimination ? "true" : "false");
+          updateSpinState();
+        });
+        soundToggle.addEventListener("click", function () {
+          state.sound = !state.sound;
+          soundToggle.setAttribute("aria-pressed", state.sound ? "true" : "false");
+          if (state.sound) ensureAudio();
+        });
+        document.getElementById("shuffleBtn").addEventListener("click", function () {
+          if (state.spinning) return;
+          for (var i = state.options.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = state.options[i];
+            state.options[i] = state.options[j];
+            state.options[j] = tmp;
+          }
+          state.presetId = null;
+          renderAll();
+        });
+        document.getElementById("resetBtn").addEventListener("click", function () {
+          if (!state.spinning) resetWheel();
+        });
+        document.getElementById("clearBtn").addEventListener("click", function () {
+          if (state.spinning) return;
+          state.options = [];
+          state.presetId = null;
+          resetResult();
+          renderAll();
+          newOption.focus();
+        });
+
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(draw, 80);
+        });
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(draw);
+        }
+
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
